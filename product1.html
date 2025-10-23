@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Product 1 - Step up & Glow</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body {
+    background: #fff;
+    color: #111;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+  }
+
+  header {
+    background: #111;
+    color: white;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  header h1 { margin: 0; }
+  header button {
+    background: #ff0077;
+    border: none;
+    color: white;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  section {
+    padding: 40px 20px;
+    max-width: 600px;
+    margin: auto;
+  }
+
+  img {
+    width: 500px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    margin-bottom: 20px;
+  }
+
+  button {
+    background: #28a745;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  button:hover { background: #218838; }
+
+  select, input {
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    margin-top: 6px;
+  }
+
+  .price-box {
+    margin: 15px 0;
+  }
+
+  .old-price {
+    text-decoration: line-through;
+    color: #777;
+    font-size: 16px;
+  }
+
+  .new-price {
+    color: limegreen;
+    font-size: 20px;
+    font-weight: bold;
+  }
+
+  .msg {
+    color: green;
+    font-weight: bold;
+    margin-top: 15px;
+    display: none;
+  }
+</style>
+</head>
+
+<body>
+<header>
+  <h1>Step up & Glow</h1>
+  <button onclick="window.location.href='index.html'">← Back</button>
+</header>
+
+<section>
+  <h2>Product 1</h2>
+  <img src="8aa1cabf-5772-46d9-a2bc-ee0317d5ce51.jpeg" alt="Product 1">
+  <p>High quality product for everyday use.</p>
+
+  <div class="price-box">
+    <p><b>Price:</b> 
+      <span id="oldPrice" class="old-price">200 EGP</span> 
+      <span id="newPrice" class="new-price">160 EGP (-20%)</span>
+    </p>
+  </div>
+
+  <label>Size:</label><br>
+  <select id="sizeSelect" onchange="updatePrice()">
+    <option value="S">S</option>
+    <option value="M" selected>M</option>
+    <option value="L">L</option>
+  </select>
+
+  <br><br>
+  <label>Quantity:</label><br>
+  <input type="number" id="qty" value="1" min="1">
+  <br><br>
+
+  <button onclick="addToCart()">Add to Cart</button>
+  <p class="msg" id="addedMsg">✅ Added to cart successfully!</p>
+</section>
+
+<script>
+const basePrice = 200;
+const discount = 20; // 20%
+const sizes = {
+  "S": 0.9,  // أصغر -10%
+  "M": 1.0,  // السعر العادي
+  "L": 1.2   // أكبر +20%
+};
+
+function updatePrice(){
+  const size = document.getElementById("sizeSelect").value;
+  const factor = sizes[size];
+  const price = basePrice * factor;
+  const discounted = price - (price * discount / 100);
+
+  document.getElementById("oldPrice").textContent = `${price.toFixed(0)} EGP`;
+  document.getElementById("newPrice").textContent = `${discounted.toFixed(0)} EGP (-${discount}%)`;
+}
+
+function addToCart(){
+  const size = document.getElementById("sizeSelect").value;
+  const qty = parseInt(document.getElementById("qty").value);
+  const factor = sizes[size];
+  const price = basePrice * factor;
+  const discounted = price - (price * discount / 100);
+
+  const product = {
+    name: "Product 1",
+    size: size,
+    qty: qty,
+    price: discounted
+  };
+
+  const cart = JSON.parse(localStorage.getItem('cart')) || [];
+  cart.push(product);
+  localStorage.setItem('cart', JSON.stringify(cart));
+
+  // تحديث عدد السلة في الصفحة الرئيسية
+  document.getElementById("addedMsg").style.display = "block";
+  setTimeout(() => {
+    document.getElementById("addedMsg").style.display = "none";
+  }, 2000);
+}
+</script>
+</body>
+</html>

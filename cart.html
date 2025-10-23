@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cart - Step up & Glow</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #fff;
+    color: #111;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+  }
+  header {
+    background: #111;
+    color: white;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  header h1 { margin: 0; }
+  header button {
+    background: #ff0077;
+    border: none;
+    color: white;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  section {
+    padding: 20px;
+    max-width: 800px;
+    margin: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+  }
+  th, td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+  }
+  th {
+    background: #f4f4f4;
+  }
+  button.remove {
+    background: crimson;
+    color: white;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .form-container {
+    margin-top: 40px;
+    background: #f8f8f8;
+    padding: 20px;
+    border-radius: 10px;
+  }
+  input, select {
+    padding: 10px;
+    width: 90%;
+    margin: 8px 0;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+  }
+  #confirmBtn {
+    background: #28a745;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 15px;
+  }
+  #confirmBtn:hover { background: #218838; }
+  .empty {
+    color: #666;
+    font-size: 18px;
+    margin-top: 30px;
+  }
+</style>
+</head>
+
+<body>
+<header>
+  <h1>🛒 Your Cart</h1>
+  <button onclick="window.location.href='index.html'">← Back to Shop</button>
+</header>
+
+<section>
+  <h2>Products in Cart</h2>
+  <div id="cartContainer"></div>
+
+  <div class="form-container" id="formSection" style="display:none;">
+    <h3>Enter Your Details</h3>
+    <input type="text" id="name" placeholder="Full Name" required><br>
+    <input type="tel" id="phone" placeholder="Phone Number" required><br>
+    <input type="text" id="address" placeholder="Address" required><br>
+    
+    <select id="city" onchange="updateDelivery()">
+      <option value="">Select Governorate</option>
+    </select><br>
+
+    <p id="deliveryCost" style="font-weight:bold; color:#444;">Delivery: -</p>
+    <p id="finalTotal" style="font-weight:bold; color:#000; font-size:18px;">Final Total: -</p>
+
+    <button id="confirmBtn" onclick="confirmOrder()">Confirm Order</button>
+  </div>
+</section>
+
+<script>
+let baseTotal = 0;
+let deliveryPrice = 0;
+
+const deliveryFees = {
+  "Cairo (القاهرة)": 40,
+  "New Administrative Capital (العاصمة الإدارية الجديدة)": 50,
+  "Giza (الجيزة)": 50,
+  "6th of October (٦ أكتوبر)": 55,
+  "Sheikh Zayed (الشيخ زايد)": 55,
+  "Alexandria (الإسكندرية)": 60,
+  "Sharqia (الشرقية)": 55,
+  "Qalyubia (القليوبية)": 45,
+  "Menoufia (المنوفية)": 50,
+  "Ismailia (الإسماعيلية)": 70,
+  "Obour (العبور)": 50,
+  "Shorouk (الشروق)": 50,
+  "New Cairo (القاهرة الجديدة)": 45,
+  "Badr City (بدر)": 55,
+  "10th of Ramadan (العاشر من رمضان)": 60,
+  "Dakahlia (الدقهلية)": 55,
+  "Damietta (دمياط)": 65,
+  "Kafr El Sheikh (كفر الشيخ)": 60,
+  "Beheira (البحيرة)": 65,
+  "Gharbia (الغربية)": 55,
+  "Beni Suef (بني سويف)": 70,
+  "Fayoum (الفيوم)": 70,
+  "Minya (المنيا)": 80,
+  "Assiut (أسيوط)": 85,
+  "Sohag (سوهاج)": 90,
+  "Qena (قنا)": 95,
+  "Luxor (الأقصر)": 100,
+  "Aswan (أسوان)": 110,
+  "Red Sea (البحر الأحمر)": 120,
+  "New Valley (الوادي الجديد)": 130,
+  "Matrouh (مطروح)": 140,
+  "North Sinai (شمال سيناء)": 150,
+  "South Sinai (جنوب سيناء)": 150,
+  "Port Said (بورسعيد)": 75,
+  "Suez (السويس)": 80,
+  "Other (أخرى)": 80
+};
+
+
+// 🟢 Create city dropdown
+function populateCities() {
+  const select = document.getElementById("city");
+  for (const [city, price] of Object.entries(deliveryFees)) {
+    const option = document.createElement("option");
+    option.value = city;
+    option.textContent = `${city} – ${price} EGP`;
+    select.appendChild(option);
+  }
+}
+
+// 🟡 Merge duplicate products
+function mergeCartItems(cart) {
+  const merged = [];
+  cart.forEach(item => {
+    const existing = merged.find(p => p.name === item.name && p.size === item.size);
+    if (existing) existing.qty += item.qty;
+    else merged.push({ ...item });
+  });
+  return merged;
+}
+
+function renderCart() {
+  const cart = JSON.parse(localStorage.getItem('cart')) || [];
+  const mergedCart = mergeCartItems(cart);
+  const container = document.getElementById("cartContainer");
+
+  if (mergedCart.length === 0) {
+    container.innerHTML = "<p class='empty'>Your cart is empty 🛍️</p>";
+    document.getElementById("formSection").style.display = "none";
+    return;
+  }
+
+  baseTotal = 0;
+  let html = `
+    <table>
+      <tr>
+        <th>Product</th>
+        <th>Size</th>
+        <th>Qty</th>
+        <th>Price</th>
+        <th>Total</th>
+        <th>Action</th>
+      </tr>
+  `;
+
+  mergedCart.forEach((item, i) => {
+    const total = item.price * item.qty;
+    baseTotal += total;
+    html += `
+      <tr>
+        <td>${item.name}</td>
+        <td>${item.size}</td>
+        <td>${item.qty}</td>
+        <td>${item.price.toFixed(0)} EGP</td>
+        <td>${total.toFixed(0)} EGP</td>
+        <td><button class="remove" onclick="removeItem(${i})">Remove</button></td>
+      </tr>
+    `;
+  });
+
+  html += `</table><h3>Total: ${baseTotal.toFixed(0)} EGP</h3>`;
+  container.innerHTML = html;
+  document.getElementById("formSection").style.display = "block";
+
+  localStorage.setItem('cart', JSON.stringify(mergedCart));
+  updateDelivery();
+}
+
+function removeItem(index) {
+  const cart = JSON.parse(localStorage.getItem('cart')) || [];
+  cart.splice(index, 1);
+  localStorage.setItem('cart', JSON.stringify(cart));
+  renderCart();
+}
+
+function getDeliveryCost(city) {
+  return deliveryFees[city] || 0;
+}
+
+function updateDelivery() {
+  const city = document.getElementById("city").value;
+  deliveryPrice = getDeliveryCost(city);
+  document.getElementById("deliveryCost").textContent = 
+    city ? `Delivery: ${deliveryPrice} EGP (${city})` : "Delivery: -";
+
+  const finalTotal = baseTotal + deliveryPrice;
+  document.getElementById("finalTotal").textContent = 
+    city ? `Final Total: ${finalTotal} EGP` : `Final Total: ${baseTotal} EGP`;
+}
+
+// ✅ Updated confirmOrder with WhatsApp confirmation
+function confirmOrder() {
+  const name = document.getElementById("name").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const address = document.getElementById("address").value.trim();
+  const city = document.getElementById("city").value.trim();
+  const cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+  if (!name || !phone || !address || !city) {
+    alert("Please fill all fields");
+    return;
+  }
+
+  const delivery = getDeliveryCost(city);
+  const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0) + delivery;
+
+  let msg = `🛍️ New Order from Step up & Glow:\n\n👤 Name: ${name}\n📞 Phone: ${phone}\n🏠 Address: ${address}\n🏙️ Governorate: ${city}\n🚚 Delivery: ${delivery} EGP\n\n📦 Products:\n`;
+  cart.forEach(item => {
+    msg += `• ${item.name} (${item.size}) ${item.price}×${item.qty} = ${(item.price * item.qty).toFixed(0)} EGP\n`;
+  });
+  msg += `\n💰 Final Total: ${total.toFixed(0)} EGP\n\nPlease confirm availability.`;
+
+  const whatsappURL = `https://wa.me/201094993024?text=${encodeURIComponent(msg)}`;
+  const newWindow = window.open(whatsappURL, "_blank");
+
+  if (newWindow) {
+    setTimeout(() => {
+      const confirmSend = confirm("Did you send your WhatsApp order?");
+      if (confirmSend) {
+        alert("✅ Thank you! Your order has been sent successfully.");
+        localStorage.removeItem("cart");
+        window.location.href = "success.html";
+      } else {
+        alert("❌ Order not confirmed. Please send it in WhatsApp to complete.");
+      }
+    }, 2000);
+  } else {
+    alert("⚠️ Please allow popups to open WhatsApp.");
+  }
+}
+
+// 🟣 Clear cart for new session
+function resetCartForNewSession() {
+  if (!sessionStorage.getItem("sessionStarted")) {
+    localStorage.removeItem("cart");
+    sessionStorage.setItem("sessionStarted", "true");
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  resetCartForNewSession();
+  populateCities();
+  renderCart();
+});
+</script>
+</body>
+</html>
